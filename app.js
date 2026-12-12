@@ -96,9 +96,9 @@ async function playAudio(){
    const audioFile = currentTab==="what"
      ? `${current.id}-${lang}.mp3`
      : `${current.id}-${currentTab}-${lang}.mp3`;
-   const probe = await fetch(`/audio/${audioFile}`, { method:"HEAD" });
+   const probe = await fetch(`/${audioFile}`, { method:"HEAD" });
    if(probe.ok){
-     audio=new Audio(`/audio/${audioFile}`);
+     audio=new Audio(`/${audioFile}`);
      audio.ontimeupdate=()=>{const words=[...document.querySelectorAll(".transcript .word")];if(!words.length)return;const idx=Math.min(words.length-1,Math.floor((audio.currentTime/Math.max(audio.duration,.1))*words.length));words.forEach((w,i)=>w.classList.toggle("active",i===idx));};
      audio.onended=()=>{$("audioWave").classList.remove("playing");$("audioStatus").textContent=t("audioReady");document.querySelectorAll(".word.active").forEach(w=>w.classList.remove("active"));};
      await audio.play();$("audioStatus").textContent="";return;
