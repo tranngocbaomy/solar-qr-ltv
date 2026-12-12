@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070b20" />
+  <title>Solar QR — Hành trình qua không gian</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="space-bg" aria-hidden="true">
+    <div class="nebula nebula-one"></div><div class="nebula nebula-two"></div>
+    <div class="starfield" id="starfield"></div>
+    <div class="shooting-star"></div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="#" id="homeButton" aria-label="Solar QR trang chủ">
+      <span class="brand-mark">✦</span><span>SOLAR<span class="brand-accent">QR</span></span>
+    </a>
+    <div class="top-actions">
+      <span class="live-dot"></span><span class="top-caption" data-i18n="explore">KHÁM PHÁ VŨ TRỤ</span>
+      <button class="language-toggle" id="languageToggle">VI <span>／</span> EN</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="homeView">
+      <div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="eyebrow">MỘT HÀNH TRÌNH VƯỢT NGOÀI TRÍ TƯỞNG TƯỢNG</span><span class="eyebrow-line"></span></div>
+      <h1 data-i18n="heroTitle">Khám phá <em>Hệ Mặt Trời</em></h1>
+      <p class="hero-subtitle" data-i18n="heroSub">Tám thế giới kỳ diệu đang chờ bạn. Hãy chọn một hành tinh để bắt đầu chuyến du hành.</p>
+
+      <div class="solar-stage" aria-label="Mô hình Hệ Mặt Trời">
+        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div>
+        <div class="sun"><span></span></div>
+        <div class="orbit-planet p-mercury"></div><div class="orbit-planet p-venus"></div>
+        <div class="orbit-planet p-earth"></div><div class="orbit-planet p-mars"></div>
+      </div>
+
+      <div class="section-heading">
+        <div><span class="section-kicker" data-i18n="chooseKicker">ĐIỂM ĐẾN CỦA BẠN</span><h2 data-i18n="chooseTitle">Chọn một hành tinh</h2></div>
+        <span class="planet-count" data-i18n="count">08 HÀNH TINH · 01 NGÔI SAO</span>
+      </div>
+      <div class="planet-grid" id="planetGrid"></div>
+      <div class="scroll-hint" data-i18n="scrollHint">CHỌN HÀNH TINH ĐỂ KHÁM PHÁ <span>↓</span></div>
+    </section>
+
+    <section class="detail-view hidden" id="detailView">
+      <button class="back-button" id="backButton">← <span data-i18n="back">Trở về Hệ Mặt Trời</span></button>
+      <div class="detail-hero">
+        <div class="detail-planet-wrap"><div class="detail-planet" id="detailPlanet"></div><div class="planet-aura"></div></div>
+        <div class="detail-title-wrap"><span class="detail-kicker" data-i18n="destination">ĐIỂM ĐẾN ĐÃ CHỌN</span><h1 id="detailName">Trái Đất</h1><p id="detailTagline">Ngôi nhà xanh của chúng ta</p></div>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button class="tab active" data-tab="what" data-i18n="tabWhat">Là gì?</button>
+        <button class="tab" data-tab="structure" data-i18n="tabStructure">Cấu tạo</button>
+        <button class="tab" data-tab="facts" data-i18n="tabFacts">Đặc điểm</button>
+      </nav>
+      <article class="info-panel">
+        <div class="info-heading"><span class="info-index">01</span><h2 id="sectionTitle">Hành tinh này là gì?</h2></div>
+        <p class="description" id="description"></p>
+        <div class="fact-strip" id="factStrip"></div>
+      </article>
+      <section class="audio-panel">
+        <div class="audio-heading"><div><span class="section-kicker" data-i18n="audioKicker">THUYẾT MINH KHÔNG GIAN</span><h3 data-i18n="audioTitle">Lắng nghe câu chuyện</h3></div><span class="audio-wave" id="audioWave"><i></i><i></i><i></i><i></i><i></i></span></div>
+        <div class="audio-controls">
+          <button class="play-button" id="playButton"><span class="play-icon">▶</span><span data-i18n="listen">Nghe tiếng Việt</span></button>
+          <button class="stop-button" id="stopButton" data-i18n="stop">Dừng</button>
+          <span class="audio-status" id="audioStatus" role="status" aria-live="polite" data-i18n="audioReady">Sẵn sàng khám phá</span>
+        </div>
+        <div class="transcript-label"><span data-i18n="transcript">BẢN CHÉP LỜI THUYẾT MINH</span><span class="sync-label">● WORD SYNC</span></div>
+        <p class="transcript" id="transcript"></p>
+        <p class="audio-note" data-i18n="audioNote">Nếu ElevenLabs chưa được cấu hình hoặc gói dịch vụ không hỗ trợ giọng đã chọn, bạn vẫn có thể nghe bằng giọng đọc có sẵn trên thiết bị.</p>
+      </section>
+      <div class="next-planet" id="nextPlanet"></div>
+    </section>
+  </main>
+  <footer><span>✦ SOLAR QR</span><span data-i18n="footer">Một vũ trụ tri thức nằm trong tầm tay bạn</span></footer>
+  <script src="app.js"></script>
+</body>
+</html>
