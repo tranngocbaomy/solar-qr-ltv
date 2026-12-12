@@ -4,8 +4,7 @@ const path = require("path");
 
 const app = express();
 app.use(express.json({ limit: "2mb" }));
-app.use(express.static(path.join(__dirname, "public")));
-
+app.use(express.static(__dirname));
 app.post("/api/tts", async (req, res) => {
   try {
     const { text, language } = req.body || {};
