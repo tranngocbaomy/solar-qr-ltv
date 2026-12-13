@@ -93,22 +93,69 @@ function highlightByApproximation(text,duration){
  const words=[...document.querySelectorAll(".transcript .word")];if(!words.length)return;
  const start=Date.now();const tick=()=>{if(!utterance)return;const progress=Math.min(1,(Date.now()-start)/duration);const idx=Math.min(words.length-1,Math.floor(progress*words.length));words.forEach((w,i)=>w.classList.toggle("active",i===idx));if(progress<1)requestAnimationFrame(tick);};utterance=true;requestAnimationFrame(tick);
 }
+function sunAudioSegment(){
+ const ranges=lang==="vi"
+  ? {what:[0,12.035],structure:[12.695,23.076],facts:[23.694,33.044]}
+  : {what:[0,12.467],structure:[13.177,25.526],facts:[26.206,36.256]};
+ return ranges[currentTab];
+}
+function estimateWordWeights(words,language){
+ return words.map(word=>{
+  if(language==="vi") return 1;
+  const clean=word.toLowerCase().replace(/[^a-z]/g,"");
+  const groups=clean.match(/[aeiouy]+/g);
+  return Math.max(1,groups?groups.length:1);
+ });
+}
 async function playAudio(){
  if(!current)return;stopAudio();$("audioStatus").textContent=t("statusLoading");$("audioWave").classList.add("playing");
  const text=textOf(current,{what:"what",structure:"structure",facts:"facts"}[currentTab]);
  try{
-   // MP3 thu sẵn cho cả tiếng Việt và tiếng Anh, tách theo từng mục.
-   const audioFile = current.id==="sun" && currentTab==="what"
-     ? (lang==="en" ? "sun-en.mp3.mp3" : "sun-vi.mp3.mp3")
-     : currentTab==="what"
-       ? `${current.id}-${lang}.mp3`
-       : `${current.id}-${currentTab}-${lang}.mp3`;
-   const probe = await fetch(`/${audioFile}`, { method:"HEAD" });
+   if(current.id==="sun"){
+     const audioFile=lang==="en"?"sun-en.mp3.mp3":"sun-vi.mp3.mp3";
+     const [segmentStart,segmentEnd]=sunAudioSegment();
+     const probe=await fetch(`/${audioFile}`,{method:"HEAD"});
+     if(!probe.ok)throw new Error("Không tìm thấy file thuyết minh Mặt Trời.");
+     const activeAudio=new Audio(`/${audioFile}`);
+     audio=activeAudio;
+     const words=[...document.querySelectorAll(".transcript .word")];
+     const weights=estimateWordWeights(words.map(w=>w.textContent),lang);
+     const total=weights.reduce((a,b)=>a+b,0)||1;
+     const speechStart=segmentStart+0.08;
+     const speechEnd=segmentEnd-0.08;
+     const usable=Math.max(0.1,speechEnd-speechStart);
+     const timings=[];let cursor=speechStart;
+     weights.forEach((weight,i)=>{
+       const next=i===weights.length-1?speechEnd:cursor+usable*weight/total;
+       timings.push([cursor,next]);cursor=next;
+     });
+     activeAudio.ontimeupdate=()=>{
+       if(audio!==activeAudio)return;
+       if(activeAudio.currentTime>=segmentEnd){
+         activeAudio.pause();activeAudio.currentTime=segmentEnd;
+         $("audioWave").classList.remove("playing");$("audioStatus").textContent=t("audioReady");
+         words.forEach(w=>w.classList.remove("active"));return;
+       }
+       const time=activeAudio.currentTime;
+       let activeIndex=timings.findIndex(([a,b])=>time>=a&&time<b);
+       if(activeIndex<0&&time<speechStart)activeIndex=0;
+       words.forEach((w,i)=>w.classList.toggle("active",i===activeIndex));
+     };
+     activeAudio.onended=()=>{
+       if(audio!==activeAudio)return;
+       $("audioWave").classList.remove("playing");$("audioStatus").textContent=t("audioReady");
+       words.forEach(w=>w.classList.remove("active"));
+     };
+     activeAudio.currentTime=segmentStart;
+     await activeAudio.play();$("audioStatus").textContent="";return;
+   }
+   const audioFile=currentTab==="what"?`${current.id}-${lang}.mp3`:`${current.id}-${currentTab}-${lang}.mp3`;
+   const probe=await fetch(`/${audioFile}`,{method:"HEAD"});
    if(probe.ok){
-     audio=new Audio(`/${audioFile}`);
-     audio.ontimeupdate=()=>{const words=[...document.querySelectorAll(".transcript .word")];if(!words.length)return;const idx=Math.min(words.length-1,Math.floor((audio.currentTime/Math.max(audio.duration,.1))*words.length));words.forEach((w,i)=>w.classList.toggle("active",i===idx));};
-     audio.onended=()=>{$("audioWave").classList.remove("playing");$("audioStatus").textContent=t("audioReady");document.querySelectorAll(".word.active").forEach(w=>w.classList.remove("active"));};
-     await audio.play();$("audioStatus").textContent="";return;
+     const activeAudio=new Audio(`/${audioFile}`);audio=activeAudio;
+     activeAudio.ontimeupdate=()=>{const words=[...document.querySelectorAll(".transcript .word")];if(!words.length)return;const idx=Math.min(words.length-1,Math.floor((activeAudio.currentTime/Math.max(activeAudio.duration,.1))*words.length));words.forEach((w,i)=>w.classList.toggle("active",i===idx));};
+     activeAudio.onended=()=>{$("audioWave").classList.remove("playing");$("audioStatus").textContent=t("audioReady");};
+     await activeAudio.play();$("audioStatus").textContent="";return;
    }
    const r=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,language:lang})});
    const data=await r.json();
@@ -120,11 +167,17 @@ async function playAudio(){
    await audio.play();$("audioStatus").textContent="";
  }catch(err){
    $("audioStatus").textContent=t("statusFallback");
-   if(!("speechSynthesis" in window)){ $("audioStatus").textContent=t("statusError")+err.message;$("audioWave").classList.remove("playing");return;}
+   if(!("speechSynthesis" in window)){$("audioStatus").textContent=t("statusError")+err.message;$("audioWave").classList.remove("playing");return;}
    utterance=new SpeechSynthesisUtterance(text);utterance.lang=lang==="vi"?"vi-VN":"en-US";utterance.rate=.92;utterance.pitch=1;
+   utterance.onboundary=e=>{
+     if(e.name!=="word")return;
+     const words=[...document.querySelectorAll(".transcript .word")];
+     const before=text.slice(0,e.charIndex).trim().split(/\\s+/).filter(Boolean).length;
+     words.forEach((w,i)=>w.classList.toggle("active",i===Math.min(before,words.length-1)));
+   };
    utterance.onend=()=>{$("audioWave").classList.remove("playing");$("audioStatus").textContent=t("audioReady");utterance=null;};
    utterance.onerror=()=>{$("audioWave").classList.remove("playing");$("audioStatus").textContent=t("statusError")+err.message;utterance=null;};
-   const duration=Math.max(5000,text.split(/\s+/).length*360);highlightByApproximation(text,duration);window.speechSynthesis.speak(utterance);
+   window.speechSynthesis.speak(utterance);
  }
 }
 function setLanguage(){
