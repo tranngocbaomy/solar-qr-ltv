@@ -98,9 +98,11 @@ async function playAudio(){
  const text=textOf(current,{what:"what",structure:"structure",facts:"facts"}[currentTab]);
  try{
    // MP3 thu sẵn cho cả tiếng Việt và tiếng Anh, tách theo từng mục.
-   const audioFile = currentTab==="what"
-     ? `${current.id}-${lang}.mp3`
-     : `${current.id}-${currentTab}-${lang}.mp3`;
+   const audioFile = current.id==="sun" && currentTab==="what"
+     ? (lang==="en" ? "sun-en.mp3.mp3" : "sun-vi.mp3.mp3")
+     : currentTab==="what"
+       ? `${current.id}-${lang}.mp3`
+       : `${current.id}-${currentTab}-${lang}.mp3`;
    const probe = await fetch(`/${audioFile}`, { method:"HEAD" });
    if(probe.ok){
      audio=new Audio(`/${audioFile}`);
